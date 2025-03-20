@@ -10,6 +10,7 @@ use App\Http\Controllers\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Auth\RegisteredUserController;
 use App\Http\Controllers\Auth\VerifyEmailController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Middleware\EnsureTwoFactorVerified;
 
 Route::middleware('guest')->group(function () {
     Route::get('register', [RegisteredUserController::class, 'create'])
@@ -37,6 +38,25 @@ Route::middleware('auth')->group(function () {
     Route::post('email/verification-notification', [EmailVerificationNotificationController::class, 'store'])
         ->middleware('throttle:6,1')
         ->name('verification.send');
+
+    // 2FA Challenge routes - these should not have the EnsureTwoFactorVerified middleware
+    Route::get('/two-factor/challenge', [AuthenticatedSessionController::class, 'showTwoFactorChallenge'])
+        ->name('two-factor.challenge');
+    Route::post('/two-factor/verify', [AuthenticatedSessionController::class, 'verifyTwoFactorChallenge'])
+        ->name('two-factor.verify');
+
+    // These routes should have the EnsureTwoFactorVerified middleware
+    Route::middleware([EnsureTwoFactorVerified::class])->group(function () {
+        // 2FA Setup routes (require 2FA verification first if enabled)
+        Route::get('/two-factor/setup', [AuthenticatedSessionController::class, 'prepareTwoFactor'])
+            ->name('two-factor.create');
+        Route::post('/two-factor/confirm', [AuthenticatedSessionController::class, 'confirmTwoFactor'])
+            ->name('two-factor.confirm');
+        Route::get('/two-factor/recovery-codes', [AuthenticatedSessionController::class, 'showRecoveryCodes'])
+            ->name('two-factor.recovery-codes');
+    });
+
+    // Logout   
     Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
         ->name('logout');
     Route::get('confirm-password', [AuthenticatedSessionController::class, 'showConfirmPassword'])

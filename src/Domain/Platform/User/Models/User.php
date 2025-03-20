@@ -10,11 +10,12 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Spatie\Permission\Traits\HasRoles;
+use Laragear\TwoFactor\TwoFactorAuthentication;
+use Laragear\TwoFactor\Contracts\TwoFactorAuthenticatable;
 
-final class User extends Authenticatable
+final class User extends Authenticatable implements TwoFactorAuthenticatable
 {
-    /** @use HasFactory<\Database\Factories\UserFactory> */
-    use HasFactory, HasRoles, MustVerifyEmail, Notifiable;
+    use HasFactory, HasRoles, MustVerifyEmail, Notifiable, TwoFactorAuthentication;
 
     protected $fillable = [
         'name',

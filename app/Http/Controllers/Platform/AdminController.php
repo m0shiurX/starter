@@ -14,7 +14,7 @@ final class AdminController extends Controller
 {
     public function index(): Response
     {
-        $per_page = request()->input('per_page', 1);
+        $per_page = request()->input('per_page', 10);
         $results = User::with('roles')->where('type', 'regular')->paginate($per_page);
         $roles = Roles::all();
 
