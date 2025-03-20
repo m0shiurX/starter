@@ -44,7 +44,7 @@ final class AuthenticatedSessionController extends Controller
         }
 
         // If user doesn't have 2FA set up, redirect to setup
-        if ($user && !$user->hasTwoFactorEnabled()) {
+        if ($user && ! $user->hasTwoFactorEnabled()) {
             return redirect()->route('two-factor.create')
                 ->with('message', 'Please set up two-factor authentication for your account.');
         }
@@ -68,12 +68,12 @@ final class AuthenticatedSessionController extends Controller
     /**
      * Show the two-factor authentication setup page.
      */
-    public function prepareTwoFactor(Request $request): Response | RedirectResponse
+    public function prepareTwoFactor(Request $request): Response|RedirectResponse
     {
         $user = $request->user();
 
         // Generate new secret if user doesn't have 2FA enabled
-        if (!$user->hasTwoFactorEnabled()) {
+        if (! $user->hasTwoFactorEnabled()) {
             // Generate 2FA secret and QR code
             $secret = $user->createTwoFactorAuth();
 
@@ -86,7 +86,6 @@ final class AuthenticatedSessionController extends Controller
 
         return redirect()->route('two-factor.challenge');
     }
-
 
     /**
      * Confirm and activate two-factor authentication.
@@ -122,8 +121,6 @@ final class AuthenticatedSessionController extends Controller
         return Inertia::render('auth/two-factor-challenge');
     }
 
-
-
     /**
      * Handle the two-factor authentication challenge.
      */
@@ -139,6 +136,7 @@ final class AuthenticatedSessionController extends Controller
 
         if ($user && $user->validateTwoFactorCode($validated['code'])) {
             $request->session()->put('two_factor_verified', true);
+
             return redirect()->intended(route('dashboard', absolute: false));
         }
 

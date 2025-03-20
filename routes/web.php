@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Http\Controllers\Platform\AdminController;
-use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Middleware\EnsureTwoFactorVerified;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
@@ -21,5 +20,5 @@ Route::middleware(['auth', 'verified', EnsureTwoFactorVerified::class])->group(f
     Route::get('admins', [AdminController::class, 'index'])->name('admin');
 });
 
-require __DIR__ . '/settings.php';
-require __DIR__ . '/auth.php';
+require __DIR__.'/settings.php';
+require __DIR__.'/auth.php';

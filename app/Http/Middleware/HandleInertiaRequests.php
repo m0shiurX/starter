@@ -54,7 +54,7 @@ final class HandleInertiaRequests extends Middleware
                     'verified' => session('two_factor_verified', false),
                 ] : null,
             ],
-            'ziggy' => fn(): array => [
+            'ziggy' => fn (): array => [
                 ...(new Ziggy)->toArray(),
                 'location' => $request->url(),
             ],

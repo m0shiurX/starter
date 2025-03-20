@@ -1,24 +1,26 @@
 <?php
 
+declare(strict_types=1);
+
 namespace App\Http\Middleware;
 
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
-class EnsureTwoFactorVerified
+final class EnsureTwoFactorVerified
 {
     /**
      * The routes that should be excluded from verification.
      *
      * @var array
      */
-    protected $except = [
+    private $except = [
         'two-factor.challenge',
         'two-factor.verify',
         'two-factor.create',
         'two-factor.confirm',
-        'logout'
+        'logout',
     ];
 
     /**
@@ -34,12 +36,12 @@ class EnsureTwoFactorVerified
         }
 
         // If 2FA is enabled but not verified for this session, redirect to challenge
-        if ($user && $user->hasTwoFactorEnabled() && !session('two_factor_verified')) {
+        if ($user && $user->hasTwoFactorEnabled() && ! session('two_factor_verified')) {
             return redirect()->route('two-factor.challenge');
         }
 
         // If 2FA is not set up yet, redirect to setup page
-        if ($user && !$user->hasTwoFactorEnabled() && !$request->routeIs('two-factor.create')) {
+        if ($user && ! $user->hasTwoFactorEnabled() && ! $request->routeIs('two-factor.create')) {
             return redirect()->route('two-factor.create')
                 ->with('message', 'You need to set up two-factor authentication to continue.');
         }
@@ -50,10 +52,10 @@ class EnsureTwoFactorVerified
     /**
      * Determine if the request has a URI that should be excluded from verification.
      *
-     * @param  \Illuminate\Http\Request  $request
+     * @param  Request  $request
      * @return bool
      */
-    protected function inExceptArray($request)
+    private function inExceptArray($request)
     {
         foreach ($this->except as $except) {
             if ($except !== '/') {
