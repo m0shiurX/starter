@@ -3,6 +3,7 @@ import { LoaderCircle } from 'lucide-react';
 import { FormEventHandler } from 'react';
 
 import InputError from '@/components/input-error';
+import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -70,6 +71,12 @@ export default function TwoFactorSetup({ qrCode, uri, string }: TwoFactorSetupPr
                     </Button>
                 </div>
             </form>
+
+            <div className="text-muted-foreground mt-4 text-center text-sm">
+                <TextLink href={route('logout')} method="post" as="button" tabIndex={3}>
+                    Sign out
+                </TextLink>
+            </div>
         </AuthLayout>
     );
 }

@@ -16,6 +16,8 @@ class EnsureTwoFactorVerified
     protected $except = [
         'two-factor.challenge',
         'two-factor.verify',
+        'two-factor.create',
+        'two-factor.confirm',
         'logout'
     ];
 
@@ -31,8 +33,15 @@ class EnsureTwoFactorVerified
             return $next($request);
         }
 
+        // If 2FA is enabled but not verified for this session, redirect to challenge
         if ($user && $user->hasTwoFactorEnabled() && !session('two_factor_verified')) {
             return redirect()->route('two-factor.challenge');
+        }
+
+        // If 2FA is not set up yet, redirect to setup page
+        if ($user && !$user->hasTwoFactorEnabled() && !$request->routeIs('two-factor.create')) {
+            return redirect()->route('two-factor.create')
+                ->with('message', 'You need to set up two-factor authentication to continue.');
         }
 
         return $next($request);

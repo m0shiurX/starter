@@ -36,15 +36,19 @@ final class AuthenticatedSessionController extends Controller
 
         $request->session()->regenerate();
 
-        // Check if user has 2FA enabled
         $user = $request->user();
-        if ($user->hasTwoFactorEnabled()) {
-            // Only redirect to the challenge, don't render it directly
+
+        // If user has 2FA enabled, redirect to challenge
+        if ($user && $user->hasTwoFactorEnabled()) {
             return redirect()->route('two-factor.challenge');
         }
 
-        // Note: We'll handle the suggestion to enable 2FA after successful login
-        // in the dashboard or elsewhere, not during the login flow
+        // If user doesn't have 2FA set up, redirect to setup
+        if ($user && !$user->hasTwoFactorEnabled()) {
+            return redirect()->route('two-factor.create')
+                ->with('message', 'Please set up two-factor authentication for your account.');
+        }
+
         return redirect()->intended(route('dashboard', absolute: false));
     }
 
@@ -64,37 +68,49 @@ final class AuthenticatedSessionController extends Controller
     /**
      * Show the two-factor authentication setup page.
      */
-    public function prepareTwoFactor(Request $request): Response
+    public function prepareTwoFactor(Request $request): Response | RedirectResponse
     {
-        $secret = $request->user()->createTwoFactorAuth();
+        $user = $request->user();
 
-        return Inertia::render('auth/two-factor-setup', [
-            'qrCode' => $secret->toQr(),
-            'uri' => $secret->toUri(),
-            'string' => $secret->toString(),
-        ]);
+        // Generate new secret if user doesn't have 2FA enabled
+        if (!$user->hasTwoFactorEnabled()) {
+            // Generate 2FA secret and QR code
+            $secret = $user->createTwoFactorAuth();
+
+            return Inertia::render('auth/two-factor-setup', [
+                'qrCode' => $secret->toQr(),
+                'uri' => $secret->toUri(),
+                'string' => $secret->toString(),
+            ]);
+        }
+
+        return redirect()->route('two-factor.challenge');
     }
+
 
     /**
      * Confirm and activate two-factor authentication.
      */
     public function confirmTwoFactor(Request $request): RedirectResponse
     {
-        $request->validate([
-            'code' => 'required|numeric|digits:6'
+        $validated = $request->validate([
+            'code' => 'required|string',
         ]);
 
-        $activated = $request->user()->confirmTwoFactorAuth($request->code);
+        $user = $request->user();
 
-        if (!$activated) {
-            return back()->withErrors(['code' => 'Invalid two-factor authentication code']);
+        if ($user->validateTwoFactorCode($validated['code'])) {
+            $user->enableTwoFactor();
+            $user->generateRecoveryCodes();
+
+            $request->session()->put('two_factor_verified', true);
+
+            return redirect()->route('two-factor.recovery-codes')
+                ->with('status', 'Two-factor authentication has been enabled.');
         }
 
-        // Generate recovery codes
-        $recoveryCodes = $request->user()->generateRecoveryCodes(8);
-
-        return redirect()->route('two-factor.recovery-codes', [
-            'codes' => $recoveryCodes,
+        return back()->withErrors([
+            'code' => 'The provided two-factor authentication code was invalid.',
         ]);
     }
 
@@ -103,41 +119,32 @@ final class AuthenticatedSessionController extends Controller
      */
     public function showTwoFactorChallenge(): Response
     {
-        // If user is already verified in this session, redirect to dashboard
-        if (session('two_factor_verified')) {
-            return redirect()->intended(route('dashboard', absolute: false));
-        }
-
         return Inertia::render('auth/two-factor-challenge');
     }
+
+
 
     /**
      * Handle the two-factor authentication challenge.
      */
     public function verifyTwoFactorChallenge(Request $request): RedirectResponse
     {
-        $request->validate([
+        $user = $request->user();
+
+        // Validate the 2FA code here
+        // This implementation will need to be adapted to your 2FA library
+        $validated = $request->validate([
             'code' => 'required|string',
         ]);
 
-        $user = $request->user();
-
-        // Check if it's a recovery code
-        if (strlen($request->code) > 8) {
-            if (!$user->useRecoveryCode($request->code)) {
-                return back()->withErrors(['code' => 'Invalid recovery code']);
-            }
-        } else {
-            // Verify 2FA code
-            if (!$user->validateTwoFactorCode($request->code)) {
-                return back()->withErrors(['code' => 'Invalid two-factor authentication code']);
-            }
+        if ($user && $user->validateTwoFactorCode($validated['code'])) {
+            $request->session()->put('two_factor_verified', true);
+            return redirect()->intended(route('dashboard', absolute: false));
         }
 
-        // Mark as verified for this session
-        session(['two_factor_verified' => true]);
-
-        return redirect()->intended(route('dashboard', absolute: false));
+        return back()->withErrors([
+            'code' => 'The provided two-factor authentication code was invalid.',
+        ]);
     }
 
     /**
@@ -175,5 +182,17 @@ final class AuthenticatedSessionController extends Controller
         $request->session()->put('auth.password_confirmed_at', time());
 
         return redirect()->intended(route('dashboard', absolute: false));
+    }
+
+    /**
+     * Disable two-factor authentication.
+     */
+    public function disableTwoFactor(Request $request): RedirectResponse
+    {
+        $user = $request->user();
+        $user->disableTwoFactor();
+
+        return redirect()->route('profile.edit')
+            ->with('status', 'Two-factor authentication has been disabled.');
     }
 }

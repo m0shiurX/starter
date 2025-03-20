@@ -7,8 +7,11 @@ namespace App\Http\Controllers\Auth;
 use App\Http\Controllers\Controller;
 use Domain\Platform\User\Models\User;
 use Domain\Platform\User\Services\RegistrationService;
+use Illuminate\Auth\Events\Registered;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rules;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -39,12 +42,22 @@ final class RegisteredUserController extends Controller
     {
         $request->validate([
             'name' => 'required|string|max:255',
-            'email' => 'required|string|lowercase|email|max:255|unique:'.User::class,
+            'email' => 'required|string|lowercase|email|max:255|unique:' . User::class,
             'password' => ['required', 'confirmed', Rules\Password::defaults()],
         ]);
 
-        $this->registrationService->register($request->only('name', 'email', 'password'));
+        $user = User::create([
+            'name' => $request->name,
+            'email' => $request->email,
+            'password' => Hash::make($request->password),
+        ]);
 
-        return to_route('dashboard');
+        event(new Registered($user));
+
+        Auth::login($user);
+
+        // Redirect new users to set up 2FA immediately
+        return redirect()->route('two-factor.create')
+            ->with('message', 'Please set up two-factor authentication for your account.');
     }
 }

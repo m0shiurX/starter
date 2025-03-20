@@ -54,6 +54,8 @@ Route::middleware('auth')->group(function () {
             ->name('two-factor.confirm');
         Route::get('/two-factor/recovery-codes', [AuthenticatedSessionController::class, 'showRecoveryCodes'])
             ->name('two-factor.recovery-codes');
+        Route::delete('/two-factor/disable', [AuthenticatedSessionController::class, 'disableTwoFactor'])
+            ->name('two-factor.disable');
     });
 
     // Logout   
